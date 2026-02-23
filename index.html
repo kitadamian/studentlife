@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>StudentLife Simulator · edukacyjny symulator</title>
+    <!-- Czcionka dla przyjemnego wyglądu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Ikony (dla stopki i przycisku audio) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(145deg, #2b3a4a 0%, #1d2a35 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Quicksand', sans-serif;
+            padding: 16px;
+            margin: 0;
+        }
+
+        .game-container {
+            max-width: 700px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 24px 20px 20px;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            transition: all 0.3s;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 700;
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+            text-shadow: 0 4px 10px rgba(0,20,30,0.6);
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .sub {
+            text-align: center;
+            margin-bottom: 25px;
+            opacity: 0.8;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        /* Panel statystyk */
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 40px;
+            padding: 20px 18px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-label {
+            width: 90px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            text-shadow: 0 2px 3px black;
+        }
+
+        .stat-bar-container {
+            flex: 1;
+            min-width: 180px;
+            height: 26px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.6);
+        }
+
+        .stat-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 30px;
+            box-shadow: 0 0 10px rgba(255,255,200,0.6);
+        }
+
+        #energy-bar { background: linear-gradient(90deg, #f9d423, #fdaa33); }
+        #knowledge-bar { background: linear-gradient(90deg, #6dd5ed, #3498db); }
+        #money-bar { background: linear-gradient(90deg, #a8e063, #56ab2f); }
+        #happiness-bar { background: linear-gradient(90deg, #ff9a9e, #fecf71); }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 1.2rem;
+            min-width: 55px;
+            text-align: right;
+            text-shadow: 0 2px 4px black;
+        }
+
+        /* Przyciski akcji */
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 14px;
+            margin: 30px 0 25px;
+        }
+
+        .action-btn {
+            background: rgba(30, 40, 55, 0.8);
+            border: none;
+            border-radius: 60px;
+            padding: 16px 24px;
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: white;
+            flex: 1 1 150px;
+            min-width: 140px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 10px 0 #0f1a24, 0 8px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: all 0.1s ease;
+            border: 1px solid rgba(255,255,255,0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .action-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 2px 0 #0f1a24, 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.4;
+            transform: translateY(5px);
+            box-shadow: 0 5px 0 #0f1a24;
+            pointer-events: none;
+            filter: grayscale(0.6);
+        }
+
+        .study { background: rgba(52, 152, 219, 0.8); }
+        .work { background: rgba(46, 204, 113, 0.8); }
+        .rest { background: rgba(241, 196, 15, 0.8); }
+        .fun { background: rgba(231, 76, 60, 0.8); }
+
+        /* Panel quizu (edukacyjny) */
+        .quiz-area {
+            background: rgba(10, 20, 30, 0.8);
+            border-radius: 40px;
+            padding: 20px 18px;
+            margin: 20px 0 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid #ffe484;
+            box-shadow: 0 0 20px #ffe48477;
+            transition: 0.2s;
+        }
+
+        .quiz-question {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .quiz-answers {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .quiz-answer-btn {
+            background: #34495e;
+            border: none;
+            border-radius: 50px;
+            padding: 14px 24px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            flex: 1 1 130px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1e2b38;
+            transition: 0.1s;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .quiz-answer-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #1e2b38;
+        }
+
+        .quiz-answer-btn.correct {
+            background: #2ecc71;
+        }
+
+        .quiz-answer-btn.wrong {
+            background: #e74c3c;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Stopka z info o autorze i kontrolkami */
+        .footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px dashed rgba(255,255,255,0.3);
+            font-size: 1rem;
+        }
+
+        .author-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 18px;
+            border-radius: 40px;
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            backdrop-filter: blur(3px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: 0.2s;
+        }
+
+        .author-link:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.02);
+        }
+
+        .audio-control {
+            display: flex;
+            gap: 8px;
+        }
+
+        .audio-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 50px;
+            padding: 8px 16px;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(3px);
+            transition: 0.2s;
+        }
+
+        .audio-btn:active {
+            background: rgba(255,255,255,0.4);
+        }
+
+        .reset-btn {
+            background: #95a5a6;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            cursor: pointer;
+            border: 1px solid white;
+        }
+
+        .game-over-msg {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 800;
+            padding: 15px;
+            border-radius: 60px;
+            background: #e67e22dd;
+            margin: 15px 0;
+        }
+
+        /* Responsywność */
+        @media (max-width: 550px) {
+            .game-container { padding: 18px 12px; }
+            h1 { font-size: 1.8rem; }
+            .stat-label { width: 70px; font-size: 1rem; }
+            .stat-bar-container { height: 22px; }
+            .action-btn { font-size: 1.1rem; padding: 14px 16px; min-width: 120px; }
+            .quiz-question { font-size: 1.2rem; }
+            .footer { flex-direction: column; gap: 15px; align-items: stretch; }
+            .author-link, .audio-control { justify-content: center; }
+        }
+
+        @media (max-width: 380px) {
+            .stat-item { gap: 6px; }
+            .stat-value { min-width: 45px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎓 StudentLife</h1>
+        <div class="sub">równowaga · nauka · zabawa</div>
+
+        <!-- Statystyki -->
+        <div class="stats-panel">
+            <div class="stat-item">
+                <span class="stat-label">⚡ Energia</span>
+                <div class="stat-bar-container"><div id="energy-bar" class="stat-bar" style="width:80%"></div></div>
+                <span id="energy-value" class="stat-value">80</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">📚 Wiedza</span>
+                <div class="stat-bar-container"><div id="knowledge-bar" class="stat-bar" style="width:20%"></div></div>
+                <span id="knowledge-value" class="stat-value">20</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">💰 Pieniądze</span>
+                <div class="stat-bar-container"><div id="money-bar" class="stat-bar" style="width:50%"></div></div>
+                <span id="money-value" class="stat-value">50</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">😊 Szczęście</span>
+                <div class="stat-bar-container"><div id="happiness-bar" class="stat-bar" style="width:60%"></div></div>
+                <span id="happiness-value" class="stat-value">60</span>
+            </div>
+        </div>
+
+        <!-- Przyciski akcji -->
+        <div class="actions">
+            <button class="action-btn study" id="study-btn" data-action="study"><i class="fas fa-book-open"></i> Nauka</button>
+            <button class="action-btn work" id="work-btn" data-action="work"><i class="fas fa-briefcase"></i> Praca</button>
+            <button class="action-btn rest" id="rest-btn" data-action="rest"><i class="fas fa-mug-hot"></i> Odpoczynek</button>
+            <button class="action-btn fun" id="fun-btn" data-action="fun"><i class="fas fa-gamepad"></i> Zabawa</button>
+        </div>
+
+        <!-- Panel edukacyjny (pytania) - domyślnie ukryty -->
+        <div id="quizPanel" class="quiz-area hidden">
+            <div id="quizQuestion" class="quiz-question"></div>
+            <div id="quizAnswers" class="quiz-answers"></div>
+        </div>
+
+        <!-- Komunikaty końca gry -->
+        <div id="gameOverMessage" class="game-over-msg hidden"></div>
+
+        <!-- Stopka z informacją o autorze i audio -->
+        <div class="footer">
+            <a href="https://linktr.ee/kitadamian" target="_blank" class="author-link">
+                <i class="fas fa-code"></i> Damian Kita
+            </a>
+            <div class="audio-control">
+                <button id="musicToggleBtn" class="audio-btn"><i class="fas fa-music"></i> <span>🎵 Muzyka</span></button>
+                <button id="resetGameBtn" class="reset-btn"><i class="fas fa-undo-alt"></i> Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ------------------------- Stan gry -----------------------------
+            let energy = 80;
+            let knowledge = 20;
+            let money = 50;
+            let happiness = 60;
+
+            const MAX_ENERGY = 100;
+            const MAX_KNOWLEDGE = 100;
+            const MAX_MONEY = 100;
+            const MAX_HAPPINESS = 100;
+
+            let gameActive = true;
+            let quizActive = false;          // czy panel pytania jest otwarty
+            let currentQuestion = null;
+            let answerLock = false;           // blokada wielokrotnego klikania w odpowiedzi
+
+            // ------------------------- Muzyka --------------------------------
+            let backgroundMusic = null;
+            let isMusicPlaying = false;
+
+            // Inicjalizacja muzyki (używamy zewnętrznego pliku MP3 – darmowy utwór z SoundHelix)
+            function initMusic() {
+                if (!backgroundMusic) {
+                    backgroundMusic = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+                    backgroundMusic.loop = true;
+                    backgroundMusic.volume = 0.3;
+                }
+            }
+
+            const musicBtn = document.getElementById('musicToggleBtn');
+            musicBtn.addEventListener('click', () => {
+                initMusic();
+                if (isMusicPlaying) {
+                    backgroundMusic.pause();
+                    isMusicPlaying = false;
+                    musicBtn.innerHTML = '<i class="fas fa-music"></i> <span>🎵 Muzyka</span>';
+                } else {
+                    // próba odtworzenia – musi być interakcja użytkownika
+                    backgroundMusic.play().then(() => {
+                        isMusicPlaying = true;
+                        musicBtn.innerHTML = '<i class="fas fa-stop"></i> <span>🔇 Wycisz</span>';
+                    }).catch(e => {
+                        alert('Nie udało się odtworzyć muzyki. Spróbuj ponownie kliknąć.');
+                        console.warn('Audio play failed:', e);
+                    });
+                }
+            });
+
+            // ------------------------- Efekty dźwiękowe (Web Audio) ----------
+            function playSound(type = 'click') {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    
+                    let frequency = 400;
+                    let duration = 0.1;
+                    
+                    switch(type) {
+                        case 'study': frequency = 350; break;
+                        case 'work': frequency = 280; break;
+                        case 'rest': frequency = 500; break;
+                        case 'fun': frequency = 620; break;
+                        case 'correct': frequency = 800; duration = 0.15; break;
+                        case 'wrong': frequency = 200; duration = 0.2; break;
+                        case 'gameover': frequency = 150; duration = 0.5; break;
+                        case 'win': frequency = 1000; duration = 0.3; break;
+                        default: frequency = 400;
+                    }
+                    
+                    oscillator.frequency.value = frequency;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + duration);
+                } catch (e) {
+                    // brak dźwięku – ignorujemy
+                }
+            }
+
+            // ------------------------- Aktualizacja UI -----------------------
+            function updateStatsUI() {
+                document.getElementById('energy-bar').style.width = (energy / MAX_ENERGY * 100) + '%';
+                document.getElementById('knowledge-bar').style.width = (knowledge / MAX_KNOWLEDGE * 100) + '%';
+                document.getElementById('money-bar').style.width = (money / MAX_MONEY * 100) + '%';
+                document.getElementById('happiness-bar').style.width = (happiness / MAX_HAPPINESS * 100) + '%';
+                
+                document.getElementById('energy-value').innerText = Math.floor(energy);
+                document.getElementById('knowledge-value').innerText = Math.floor(knowledge);
+                document.getElementById('money-value').innerText = Math.floor(money);
+                document.getElementById('happiness-value').innerText = Math.floor(happiness);
+            }
+
+            // Blokada przycisków akcji w zależności od stanu gry i quizu
+            function setButtonsEnabled(enabled) {
+                document.querySelectorAll('.action-btn').forEach(btn => {
+                    btn.disabled = !enabled || quizActive || !gameActive;
+                });
+            }
+
+            // Sprawdzenie warunków końca gry
+            function checkGameOver() {
+                if (!gameActive) return true;
+                
+                if (energy <= 0 || happiness <= 0) {
+                    gameActive = false;
+                    document.getElementById('gameOverMessage').innerText = '💔 Zostałeś wydalony z uczelni... Koniec gry!';
+                    document.getElementById('gameOverMessage').classList.remove('hidden');
+                    setButtonsEnabled(false);
+                    playSound('gameover');
+                    return true;
+                }
+                if (knowledge >= MAX_KNOWLEDGE) {
+                    gameActive = false;
+                    document.getElementById('gameOverMessage').innerText = '🏆 Gratulacje! Zdałeś wszystkie egzaminy! Wygrana!';
+                    document.getElementById('gameOverMessage').classList.remove('hidden');
+                    setButtonsEnabled(false);
+                    playSound('win');
+                    return true;
+                }
+                return false;
+            }
+
+            // Aktualizacja po każdej akcji
+            function refreshGameState() {
+                // Ograniczenia do zakresów
+                energy = Math.min(MAX_ENERGY, Math.max(0, energy));
+                knowledge = Math.min(MAX_KNOWLEDGE, Math.max(0, knowledge));
+                money = Math.min(MAX_MONEY, Math.max(0, money));
+                happiness = Math.min(MAX_HAPPINESS, Math.max(0, happiness));
+
+                updateStatsUI();
+                checkGameOver();
+                setButtonsEnabled(gameActive);
+            }
+
+            // ------------------------- Quiz / element edukacyjny --------------
+            const questionBank = [
+                { question: "Ile to 2 + 2 * 2 ?", answers: ["4", "6", "8", "10"], correct: 1 },
+                { question: "Jaka jest stolica Francji?", answers: ["Londyn", "Berlin", "Paryż", "Madryt"], correct: 2 },
+                { question: "Symbol chemiczny tlenu to:", answers: ["O", "Tl", "Ox", "H"], correct: 0 },
+                { question: "Która planeta jest najbliżej Słońca?", answers: ["Wenus", "Merkury", "Ziemia", "Mars"], correct: 1 },
+                { question: "W którym roku odbyła się bitwa pod Grunwaldem?", answers: ["1410", "1415", "1420", "1400"], correct: 0 },
+                { question: "Kto napisał 'Pana Tadeusza'?", answers: ["Adam Mickiewicz", "Juliusz Słowacki", "Henryk Sienkiewicz", "Bolesław Prus"], correct: 0 },
+                { question: "Pierwiastek kwadratowy z 144 to:", answers: ["10", "11", "12", "13"], correct: 2 },
+                { question: "Ile kości ma dorosły człowiek?", answers: ["206", "208", "210", "204"], correct: 0 }
+            ];
+
+            function showRandomQuestion() {
+                if (!gameActive || quizActive) return;
+                
+                const randomIndex = Math.floor(Math.random() * questionBank.length);
+                currentQuestion = { ...questionBank[randomIndex] }; // kopia
+
+                document.getElementById('quizQuestion').innerText = currentQuestion.question;
+                const answersDiv = document.getElementById('quizAnswers');
+                answersDiv.innerHTML = '';
+
+                currentQuestion.answers.forEach((ans, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'quiz-answer-btn';
+                    btn.innerText = ans;
+                    btn.dataset.index = idx;
+                    btn.addEventListener('click', (e) => handleAnswerClick(idx, e.target));
+                    answersDiv.appendChild(btn);
+                });
+
+                document.getElementById('quizPanel').classList.remove('hidden');
+                quizActive = true;
+                setButtonsEnabled(false);   // blokada przycisków akcji
+                answerLock = false;
+            }
+
+            function handleAnswerClick(selectedIdx, targetBtn) {
+                if (answerLock || !quizActive || !currentQuestion) return;
+                answerLock = true;
+
+                const isCorrect = (selectedIdx === currentQuestion.correct);
+                // Efekt dźwiękowy
+                playSound(isCorrect ? 'correct' : 'wrong');
+
+                // Wizualne oznaczenie poprawnych/błędnych
+                document.querySelectorAll('.quiz-answer-btn').forEach(btn => {
+                    btn.disabled = true;
+                    const idx = parseInt(btn.dataset.index);
+                    if (idx === currentQuestion.correct) {
+                        btn.classList.add('correct');
+                    } else if (idx === selectedIdx && !isCorrect) {
+                        btn.classList.add('wrong');
+                    }
+                });
+
+                // Modyfikacja statystyk po odpowiedzi
+                if (isCorrect) {
+                    knowledge += 10;       // bonus za poprawną odpowiedź (oprócz bazowej wiedzy z nauki)
+                    happiness += 5;
+                } else {
+                    happiness -= 5;         // mała kara za błąd
+                }
+
+                // Zamknięcie panelu po 1 sekundzie
+                setTimeout(() => {
+                    document.getElementById('quizPanel').classList.add('hidden');
+                    quizActive = false;
+                    currentQuestion = null;
+                    refreshGameState();
+                    setButtonsEnabled(gameActive);
+                }, 1000);
+            }
+
+            // ------------------------- Akcje gracza --------------------------
+            function handleStudy() {
+                if (!gameActive || quizActive) return;
+                if (energy < 10) {
+                    alert('Masz za mało energii, aby się uczyć!');
+                    return;
+                }
+
+                playSound('study');
+
+                // Podstawowe skutki nauki
+                energy -= 10;
+                knowledge += 8;    // podstawowa wiedza
+                happiness -= 5;
+
+                refreshGameState();
+                if (gameActive) {
+                    showRandomQuestion(); // wywołaj pytanie (jeśli gra dalej trwa)
+                }
+            }
+
+            function handleWork() {
+                if (!gameActive || quizActive) return;
+                if (energy < 15) {
+                    alert('Zbyt zmęczony, żeby pracować!');
+                    return;
+                }
+                playSound('work');
+                energy -= 15;
+                money += 20;
+                happiness -= 5;
+                refreshGameState();
+            }
+
+            function handleRest() {
+                if (!gameActive || quizActive) return;
+                playSound('rest');
+                energy += 20;
+                money -= 5;
+                happiness += 5;
+                refreshGameState();
+            }
+
+            function handleFun() {
+                if (!gameActive || quizActive) return;
+                if (money < 10) {
+                    alert('Nie stać cię na rozrywkę!');
+                    return;
+                }
+                if (energy < 10) {
+                    alert('Jesteś zbyt zmęczony na zabawę.');
+                    return;
+                }
+                playSound('fun');
+                energy -= 10;
+                money -= 10;
+                happiness += 15;
+                refreshGameState();
+            }
+
+            // Resetowanie gry
+            function resetGame() {
+                energy = 80;
+                knowledge = 20;
+                money = 50;
+                happiness = 60;
+
+                gameActive = true;
+                quizActive = false;
+                currentQuestion = null;
+                answerLock = false;
+
+                document.getElementById('quizPanel').classList.add('hidden');
+                document.getElementById('gameOverMessage').classList.add('hidden');
+                updateStatsUI();
+                setButtonsEnabled(true);
+                playSound('click');
+            }
+
+            // ------------------------- Event Listeners -----------------------
+            document.getElementById('study-btn').addEventListener('click', handleStudy);
+            document.getElementById('work-btn').addEventListener('click', handleWork);
+            document.getElementById('rest-btn').addEventListener('click', handleRest);
+            document.getElementById('fun-btn').addEventListener('click', handleFun);
+            document.getElementById('resetGameBtn').addEventListener('click', resetGame);
+
+            // Dodatkowe zabezpieczenie – wyłączenie przycisków jeśli gra nieaktywna na start
+            window.addEventListener('load', () => {
+                updateStatsUI();
+                setButtonsEnabled(true);
+                // inicjujemy muzykę (dopiero po interakcji)
+                initMusic();
+            });
+
+            // Ułatwienie na mobile – dotyk nie powoduje zoomu na przyciskach
+        })();
+    </script>
+</body>
+</html>
